@@ -37,7 +37,8 @@ export function ProductTable({
   onDelete,
 }: ProductTableProps) {
   const handlePage = (event: DataTablePageEvent) => {
-    onPage(event.page, event.rows)
+    // PrimeReact types page/rows as possibly undefined on some events; fall back to current values.
+    onPage(event.page ?? page, event.rows ?? size)
   }
 
   const handleSort = (event: DataTableSortEvent) => {

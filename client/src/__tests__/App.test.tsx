@@ -37,7 +37,8 @@ beforeEach(() => {
 it('loads products from the API on mount and shows the login form signed out', async () => {
   render(<App />)
 
-  expect(await screen.findByText('Pen')).toBeInTheDocument()
+  // Long timeout: the lazy ProductPage chunk has to be transformed/loaded by Jest first.
+  expect(await screen.findByText('Pen', undefined, { timeout: 15000 })).toBeInTheDocument()
   expect(screen.getByText(/product management/i)).toBeInTheDocument()
   await waitFor(() => expect(search).toHaveBeenCalled())
 })
@@ -52,7 +53,10 @@ it('hides the auth form and shows the user when a session exists', async () => {
 
   expect(screen.getByText('alice')).toBeInTheDocument()
   // Wait for the initial fetch/render to settle before clicking (avoids flaky detached-node clicks under load).
-  expect(await screen.findByText('Pen')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /logout/i }))
+  expect(await screen.findByText('Pen', undefined, { timeout: 15000 })).toBeInTheDocument()
+  // Logout asks for confirmation first (reusable ConfirmDialog).
+  await user.click(screen.getByRole('button', { name: /^logout$/i }))
+  expect(useAuthStore.getState().token).toBe('token-123')
+  await user.click(await screen.findByRole('button', { name: /log out/i }))
   await waitFor(() => expect(useAuthStore.getState().token).toBeNull())
 })

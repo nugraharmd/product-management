@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from 'primereact/button'
-import { Dialog } from 'primereact/dialog'
 import { Toast, type Toast as PrimeToast } from 'primereact/toast'
-import { ProductFormDialog } from '@/components/ProductFormDialog'
+
+// Lazy: the create/edit dialog code loads only on first open, not with the list.
+const ProductFormDialog = lazy(async () => {
+  const module = await import('@/components/ProductFormDialog')
+  return { default: module.ProductFormDialog }
+})
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ProductSearchBar } from '@/components/ProductSearchBar'
 import { ProductTable } from '@/components/ProductTable'
 import { ApiError } from '@/api/errors'
@@ -143,29 +148,33 @@ export function ProductPage({ canWrite }: ProductPageProps) {
         onDelete={setDeleting}
       />
 
-      <ProductFormDialog
-        visible={formVisible}
-        product={editing}
-        submitting={submitting}
-        onClose={() => setFormVisible(false)}
-        onSubmit={handleSubmit}
-      />
+      {formVisible ? (
+        <Suspense fallback={null}>
+          <ProductFormDialog
+            visible={formVisible}
+            product={editing}
+            submitting={submitting}
+            onClose={() => setFormVisible(false)}
+            onSubmit={handleSubmit}
+          />
+        </Suspense>
+      ) : null}
 
-      <Dialog
+      <ConfirmDialog
         visible={deleting !== null}
-        onHide={() => setDeleting(null)}
-        header="Delete product"
-        style={{ width: '24rem' }}
-        modal
-      >
-        <p>
-          Delete <strong>{deleting?.name}</strong>? This cannot be undone.
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-          <Button label="Cancel" severity="secondary" outlined onClick={() => setDeleting(null)} />
-          <Button label="Delete" icon="pi pi-trash" severity="danger" onClick={() => void handleDelete()} loading={submitting} />
-        </div>
-      </Dialog>
+        title="Delete product"
+        message={
+          <>
+            Delete <strong>{deleting?.name}</strong>? This cannot be undone.
+          </>
+        }
+        confirmLabel="Delete"
+        confirmIcon="pi pi-trash"
+        danger
+        loading={submitting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleting(null)}
+      />
     </section>
   )
 }

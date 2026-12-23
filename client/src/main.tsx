@@ -12,7 +12,16 @@ import '@/styles/main.scss'
 
 // Wire the shared Axios client to the session store (token injection and
 // automatic logout on 401) without creating an api -> store import cycle.
-setAuthTokenProvider(() => useAuthStore.getState().token)
+// An expired-but-not-logged-out session (24 h default) is dropped here, so
+// no request ever carries a stale token.
+setAuthTokenProvider(() => {
+  const state = useAuthStore.getState()
+  if (state.isExpired()) {
+    state.logout()
+    return null
+  }
+  return state.token
+})
 setUnauthorizedHandler(() => useAuthStore.getState().logout())
 
 createRoot(document.getElementById('root')!).render(

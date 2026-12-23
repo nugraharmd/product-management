@@ -66,10 +66,9 @@ npm test               # Jest unit/component tests
 npm run test:coverage  # Jest + coverage gate (fails below 70% line coverage)
 ```
 
-**Verified tests:** `npm run test:coverage` → 54 tests passing, **83.5%
-line coverage** (gate: 70%). The production `npm run build` was not run for
-this change (per instructions); types are still fully checked by that
-command when you run it.
+**Verified tests:** `npm run test:coverage` → 59 tests passing, **77.7%
+line coverage** (gate: 70%). Type-check is clean:
+`npx tsc --noEmit -p tsconfig.app.json` passes with no errors/warnings.
 
 ## API integration
 
@@ -146,7 +145,9 @@ client/
     │   ├── ProductTable.tsx      # Lazy PrimeReact DataTable: paging/sorting delegated to BE
     │   ├── ProductSearchBar.tsx  # Name + min/max price form with inline zod errors
     │   ├── ProductFormDialog.tsx # Create/edit dialog (one component, two modes)
-    │   └── AuthForm.tsx          # Login/register card with mode toggle
+    │   ├── AuthForm.tsx          # Login/register card with mode toggle
+    │   └── ui/
+    │       └── ConfirmDialog.tsx # Reusable confirmation modal (logout, delete) + buttons
     ├── features/
     │   └── products/
     │       └── ProductPage.tsx   # Screen container: store wiring, dialogs, toasts (no data logic)
@@ -169,6 +170,14 @@ containers inject callbacks/flags as props).
   (`_variables.scss`) and nesting in `main.scss`. Everything else is plain
   component classes — no framework lock-in, trivial to migrate to CSS later
   since tokens are the only SCSS-specific part.
+- **Why not Tailwind (evaluated, skipped)**: the custom-styled surface is a
+  handful of layout classes; PrimeReact already owns component styling via
+  its theme, so Tailwind utilities would duplicate that system, fight its
+  class names, and add a PostCSS/build step for no gain. Revisit only if the
+  app grows a large bespoke design system outside PrimeReact.
+- **Logout confirmation**: the header Logout button opens the shared
+  `ConfirmDialog` (`components/ui/`); the same reusable modal+buttons drive
+  product deletion, so confirm/cancel behavior is identical everywhere.
 - **Server-side pagination/sorting/search**: the BE already paginates
   (max `size` 100, sort allow-list), so the DataTable runs `lazy` and the
   store mirrors exactly one page. Page resets to 0 on filter change;
@@ -179,9 +188,16 @@ containers inject callbacks/flags as props).
 - **Zustand + persist**: only the auth session is persisted (it must survive
   refresh; the BE validates the JWT per request). Product list state is
   deliberately *not* persisted — it is re-fetched so it can never go stale.
-- **Performance**: single-page bundle from Vite code-splitting by route-less
-  design (one screen), PrimeReact components imported by name, no extra
-  state/router libraries. Search is explicit-submit (no request per keystroke).
+- **Performance / lazy loading**: route-less single screen, split with
+  `React.lazy` + `Suspense` — `ProductPage` (table/dialogs), `AuthForm`, and
+  `ProductFormDialog` load on first render/open, so the initial chunk is
+  just the shell/header. PrimeReact components are imported by name, no
+  extra state/router libraries, and search is explicit-submit (no request
+  per keystroke).
+- **Session expiry (24 h default)**: the store persists `expiresAt`
+  (login time + the BE-issued `expiresInMs`); the Axios token provider drops
+  an expired session before any request, and a BE `401` clears it too — the
+  user simply lands back on the login card without manual logout.
 - **Error handling UX**: one `ApiError` shape → Toasts for failures, inline
   field errors for zod issues, server `errors[]` preserved on the error type
   for future per-field rendering. `401` (non-auth endpoints) auto-logs-out.
@@ -195,7 +211,8 @@ containers inject callbacks/flags as props).
   resolves from the *browser*, not from Docker.
 - Writes disabled — you are signed out; use **Login / Register** first
   (reads are public by design).
-- `401` right after login — token expired (24 h default) or the app was
-  pointed at a different server/secret; log in again.
+- Signed out unexpectedly — the 24 h token lifetime elapsed (or the BE
+  rejected it with `401`); log in again. Header **Logout** asks for
+  confirmation via the shared `ConfirmDialog` first.
 - Coverage gate fails locally — run `npm run test:coverage` and open
   `coverage/lcov-report/index.html`.

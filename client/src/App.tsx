@@ -1,11 +1,33 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { Button } from 'primereact/button'
+import { ProgressSpinner } from 'primereact/progressspinner'
 import { Toast, type Toast as PrimeToast } from 'primereact/toast'
-import { AuthForm } from '@/components/AuthForm'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ApiError } from '@/api/errors'
-import { ProductPage } from '@/features/products/ProductPage'
 import { useAuthStore } from '@/store/authStore'
 import type { LoginPayload, RegisterPayload } from '@/types/auth'
+
+// Lazy-loaded chunks: the auth card and the whole product screen (with its
+// PrimeReact table/dialogs) are fetched only when first rendered, keeping
+// the initial bundle to the shell + header. Vite splits each lazy()
+// boundary into its own chunk; Suspense shows a spinner meanwhile.
+const AuthForm = lazy(async () => {
+  const module = await import('@/components/AuthForm')
+  return { default: module.AuthForm }
+})
+
+const ProductPage = lazy(async () => {
+  const module = await import('@/features/products/ProductPage')
+  return { default: module.ProductPage }
+})
+
+function LoadingFallback() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+      <ProgressSpinner aria-label="Loading" />
+    </div>
+  )
+}
 
 /**
  * App shell: header (session actions) + auth card when signed out +
@@ -15,6 +37,7 @@ import type { LoginPayload, RegisterPayload } from '@/types/auth'
 export default function App() {
   const toastRef = useRef<PrimeToast>(null)
   const [authVisible, setAuthVisible] = useState(true)
+  const [logoutVisible, setLogoutVisible] = useState(false)
 
   const user = useAuthStore((state) => state.user)
   const token = useAuthStore((state) => state.token)
@@ -47,6 +70,12 @@ export default function App() {
     }
   }
 
+  const handleLogout = () => {
+    logout()
+    setLogoutVisible(false)
+    setAuthVisible(true)
+  }
+
   const signedIn = Boolean(token && user)
 
   return (
@@ -58,7 +87,7 @@ export default function App() {
           {signedIn ? (
             <>
               <span className="header-user">{user?.username}</span>
-              <Button label="Logout" icon="pi pi-sign-out" severity="secondary" outlined onClick={logout} />
+              <Button label="Logout" icon="pi pi-sign-out" severity="secondary" outlined onClick={() => setLogoutVisible(true)} />
             </>
           ) : (
             <Button
@@ -72,10 +101,24 @@ export default function App() {
 
       <main className="app-main">
         {!signedIn && authVisible ? (
-          <AuthForm submitting={submitting} onLogin={handleLogin} onRegister={handleRegister} />
+          <Suspense fallback={<LoadingFallback />}>
+            <AuthForm submitting={submitting} onLogin={handleLogin} onRegister={handleRegister} />
+          </Suspense>
         ) : null}
-        <ProductPage canWrite={signedIn} />
+        <Suspense fallback={<LoadingFallback />}>
+          <ProductPage canWrite={signedIn} />
+        </Suspense>
       </main>
+
+      <ConfirmDialog
+        visible={logoutVisible}
+        title="Log out?"
+        message="You will be signed out and writes will be disabled until you log in again."
+        confirmLabel="Log out"
+        confirmIcon="pi pi-sign-out"
+        onConfirm={handleLogout}
+        onCancel={() => setLogoutVisible(false)}
+      />
     </>
   )
 }

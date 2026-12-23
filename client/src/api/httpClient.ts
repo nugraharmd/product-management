@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { toApiError, unwrap } from '@/api/errors'
-import type { ApiResponse } from '@/types/api'
 
 export { unwrap }
 

@@ -9,9 +9,9 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    "baseUrl": ".",
+    // No baseUrl: deprecated in TS 6/7. `paths` without it resolve relative to this tsconfig file.
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     },
     "types": ["jest"],
     "allowImportingTsExtensions": true,

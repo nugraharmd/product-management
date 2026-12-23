@@ -58,7 +58,7 @@ running API) and build/test commands are in
 [server/README.md](server/README.md#how-to-run--build) and
 [client/README.md](client/README.md#how-to-run--build) — each is five steps
 or fewer. Verified: server 49 tests / 85.6% line coverage with fat jar;
-client 54 Jest tests / 83.5% line coverage.
+client 59 Jest tests / 77.7% line coverage.
 
 | Service        | URL / address                                                                 |
 | -------------- | ----------------------------------------------------------------------------- |
