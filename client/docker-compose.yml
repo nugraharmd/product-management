@@ -1,0 +1,14 @@
+# Standalone frontend only. For the full stack (Postgres + server + client),
+# use the docker-compose.yml in the repo root.
+name: product-management-client
+
+services:
+  client:
+    build:
+      context: .
+      args:
+        # VITE_* values are read from .env (see .env.example) at build time
+        # and baked into the bundle — changing them requires an image rebuild.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    ports:
+      - "5173:80"

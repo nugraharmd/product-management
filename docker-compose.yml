@@ -1,0 +1,53 @@
+# Full stack: PostgreSQL + Spring Boot server + React client.
+# Run from this directory:  docker compose up --build
+# Configuration comes from ./.env (see .env.example).
+name: product-management
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-product-mngmnt}
+      POSTGRES_USER: ${DB_USERNAME:-admin}
+      # Local dev only: trust auth = no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: ./server
+    environment:
+      # `db` is the Compose service name (overrides DB_HOST=localhost from server/.env)
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-product-mngmnt}
+      DB_USERNAME: ${DB_USERNAME:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      SERVER_PORT: ${SERVER_PORT:-8080}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build:
+      context: ./client
+      args:
+        # Baked into the JS bundle at build time; called from the browser,
+        # so it must use a host-reachable URL (see client/README.md).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  postgres-data:

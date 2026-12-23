@@ -1,0 +1,17 @@
+# Environment (keep .env.example files committed)
+.env
+*/.env
+
+# Java / Maven
+target/
+*.class
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: product-management-server
+  datasource:
+    # DB_* come from .env / the process environment (see .env.example).
+    # Defaults match the local Docker Postgres described in README.md.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:product-mngmnt}
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      # Dev scaffold convenience; switch to `validate` + migrations (Flyway) in production.
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  show-sql: ${SHOW_SQL:false}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
