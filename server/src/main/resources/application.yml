@@ -9,16 +9,46 @@ spring:
     password: ${DB_PASSWORD:}
   jpa:
     hibernate:
-      # Dev scaffold convenience; switch to `validate` + migrations (Flyway) in production.
+      # Dev convenience; switch to `validate` + migrations (Flyway) in production.
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
   show-sql: ${SHOW_SQL:false}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
 
 server:
   port: ${SERVER_PORT:8080}
+  # Cap request sizes so a huge body cannot exhaust memory before validation.
+  tomcat:
+    max-http-form-post-size: 1MB
+
+# Log4j2 configuration (console + rolling file): src/main/resources/log4j2-spring.xml
+logging:
+  config: classpath:log4j2-spring.xml
+  level:
+    com.productmanagement.server: ${LOG_LEVEL:INFO}
+
+app:
+  jwt:
+    # MUST be >= 32 characters. The default below is for local dev only — always
+    # override JWT_SECRET outside your machine, and never commit a real secret.
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-in-production-please}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cache:
+    ttl: ${CACHE_TTL:600s}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 management:
   endpoints:

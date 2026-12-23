@@ -5,6 +5,7 @@
 # Java / Maven
 target/
 *.class
+logs/
 
 # Node / Vite
 node_modules/

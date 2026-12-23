@@ -1,11 +1,15 @@
 # syntax=docker/dockerfile:1
-# Build stage (Maven + JDK 21: no local Java install required)
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Build stage (JDK 21 + the Maven wrapper pinned in .mvn/wrapper: the image
+# build uses exactly the Maven version developers use locally).
+FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+COPY pom.xml mvnw ./
+COPY .mvn ./.mvn
+RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 COPY src ./src
-RUN mvn -B -q clean package -DskipTests
+# Tests run as part of the image build, so a broken build never ships.
+# (They are unit/web-slice tests: no database or Redis needed.)
+RUN ./mvnw -B -q clean package
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-alpine

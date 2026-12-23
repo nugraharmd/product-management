@@ -1,4 +1,4 @@
-# Standalone backend stack: PostgreSQL + Spring Boot server.
+# Standalone backend stack: PostgreSQL + Redis + Spring Boot server.
 # For the full stack (incl. client), use the docker-compose.yml in the repo root.
 name: product-management-server
 
@@ -20,19 +20,35 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   server:
     build: .
-    # Values in .env (see .env.example); DB_HOST is overridden to the
-    # Compose service name below because .env uses `localhost` for local runs.
+    # Values in .env (see .env.example); DB_HOST/REDIS_HOST are overridden to the
+    # Compose service names below because .env uses `localhost` for local runs.
     env_file:
       - .env
     environment:
       DB_HOST: db
+      REDIS_HOST: redis
     ports:
       - "${SERVER_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres-data:
+  redis-data:

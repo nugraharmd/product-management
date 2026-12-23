@@ -21,20 +21,38 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   server:
     build: ./server
     environment:
-      # `db` is the Compose service name (overrides DB_HOST=localhost from server/.env)
+      # `db`/`redis` are Compose service names (override the localhost defaults in server/.env)
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-product-mngmnt}
       DB_USERNAME: ${DB_USERNAME:-admin}
       DB_PASSWORD: ${DB_PASSWORD:-}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-in-production-please}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
       SERVER_PORT: ${SERVER_PORT:-8080}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   client:
@@ -51,3 +69,4 @@ services:
 
 volumes:
   postgres-data:
+  redis-data:
