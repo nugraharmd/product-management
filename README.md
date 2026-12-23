@@ -21,19 +21,23 @@ PostgreSQL: database **`product-mngmnt`**, user **`admin`**, **no password**
   product search by name + price range (paginated). PostgreSQL via JPA,
   Redis-cached async reads, Log4j2 logging, uniform `ApiResponse` envelope,
   Bean-Validation DTOs, and unit/web-slice tests behind a ≥70% coverage gate.
-- **client/** — React + TypeScript + Vite frontend scaffold (UI screens are
-  not part of the current milestone; see `client/README.md`).
+- **client/** — React + TypeScript + Vite app with the full product workflow
+  in the browser: public browsing with server-side search (name, price range),
+  sorting and pagination, plus login-gated create/edit/delete. It talks to
+  the API through a typed Axios layer (Zod-validated envelope responses),
+  keeps the session in a persisted Zustand store, and renders with
+  PrimeReact + token-based SCSS. Jest tests guard it behind a ≥70% line gate.
 
 ## Stack & tech
 
 | | Server | Client |
 | --- | --- | --- |
 | Language | Java 21 | TypeScript |
-| Framework | Spring Boot 3.4 (Web, Security, Data JPA, Cache, Actuator) | React 19 + Vite 6 |
-| Data | PostgreSQL 17 (Hibernate ORM), Redis 7 cache | — |
-| Auth | Stateless JWT (JJWT), BCrypt | Bearer token (sent by the browser) |
-| Logging | Log4j2 (console + rolling file) | — |
-| Tests | JUnit 5 + Mockito + MockMvc, JaCoCo ≥70% | ESLint |
+| Framework | Spring Boot 3.4 (Web, Security, Data JPA, Cache, Actuator) | React 19 + Vite 6, PrimeReact, Axios, Zustand |
+| Data | PostgreSQL 17 (Hibernate ORM), Redis 7 cache | — (server state via REST) |
+| Auth | Stateless JWT (JJWT), BCrypt | Bearer token from the persisted Zustand session |
+| Logging | Log4j2 (console + rolling file) | Toasts from a single typed `ApiError` |
+| Tests | JUnit 5 + Mockito + MockMvc, JaCoCo ≥70% | Jest + Testing Library, coverage ≥70% lines |
 
 ## How to run & build
 
@@ -48,11 +52,13 @@ JDK/Node needed):
    as `Authorization: Bearer <token>` for product writes (reads are public).
 5. Stop with `docker compose down` (add `-v` to delete DB/Redis volumes).
 
-Backend-only local development (host JDK 21 via the shipped Maven wrapper —
-no system Maven needed — DB/Redis in Docker) and build/test commands
-(`./mvnw verify`, `./mvnw package`) are in
-[server/README.md](server/README.md#how-to-run--build). The server build is
-verified: 49 tests passing, 85.6% line coverage, fat jar produced.
+Per-side local development (server: host JDK 21 via the shipped Maven
+wrapper, DB/Redis in Docker; client: `npm install` + `npm run dev` against a
+running API) and build/test commands are in
+[server/README.md](server/README.md#how-to-run--build) and
+[client/README.md](client/README.md#how-to-run--build) — each is five steps
+or fewer. Verified: server 49 tests / 85.6% line coverage with fat jar;
+client 54 Jest tests / 83.5% line coverage.
 
 | Service        | URL / address                                                                 |
 | -------------- | ----------------------------------------------------------------------------- |
@@ -70,12 +76,14 @@ product-management/
 ├── .env.example             # Root env template (ports, DB, Redis, JWT, API URL)
 ├── server/                  # Spring Boot API — controller/service/repository layers,
 │                            #   JWT security, Redis cache, Log4j2; see server/README.md
-└── client/                  # React+Vite frontend scaffold; see client/README.md
+└── client/                  # React+Vite app — api/ (Axios), store/ (Zustand),
+                             #   components/ + features/ (PrimeReact screens);
+                             #   see client/README.md
 ```
 
 Per-folder/per-file structure with descriptions lives in
 [server/README.md](server/README.md#project-structure) and
-[client/README.md](client/README.md#layout).
+[client/README.md](client/README.md#project-structure).
 
 ## Environment files
 
@@ -104,6 +112,10 @@ Full variable tables: [server/README.md](server/README.md#configuration-env),
 - Persistence follows the Repository Pattern: services depend on plain
   `server/.../repository/` ports; Spring Data JPA lives only in
   `server/.../infrastructure/persistence/` adapters.
+- The client mirrors that split: `client/src/api/` is the only layer that
+  knows URLs/envelope/errors, Zustand stores own session + list state, and
+  PrimeReact components stay store-free and props-driven — search, paging,
+  and sorting are executed by the server, never simulated client-side.
 - Both Docker images are multi-stage; the server image is deploy-ready
   (non-root runtime, tests run during the image build, health-gated
   dependencies) but nothing is deployed by this change.

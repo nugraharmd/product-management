@@ -2,10 +2,9 @@
 # Build stage
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json* ./
-# No lockfile yet on a fresh scaffold; once `npm install` has been run
-# locally this can be tightened to `npm ci`.
-RUN npm install
+COPY package.json package-lock.json ./
+# Reproducible install from the committed lockfile.
+RUN npm ci
 COPY . .
 # Vite env vars are baked in at build time. The browser calls this URL,
 # so it must be reachable from the host (not the Docker network DNS name).

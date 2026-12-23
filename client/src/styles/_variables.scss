@@ -1,0 +1,9 @@
+// Design tokens. SCSS is used (instead of plain CSS) only for this shared
+// token layer + nesting in component styles — one place to change spacing,
+// colors and breakpoints across the app instead of repeating literals.
+$spacing-sm: 0.5rem;
+$spacing-md: 1rem;
+$spacing-lg: 1.5rem;
+$max-content-width: 75rem;
+$text-muted: #6b7280;
+$error-color: #b91c1c;
